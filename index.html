@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <link rel="icon" type="image/png" href="Leon Pad.png">
+  <title>Leon Pad — Personal Private Notepad</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* CSS Variables – Light Mode (Default) */
+    :root {
+      --bg-page: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --border-light: #e2e8f0;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --button-secondary-bg: #f8fafc;
+      --button-secondary-border: #e2e8f0;
+      --button-secondary-text: #1e293b;
+      --placeholder: #94a3b8;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+      --status-bg: #f8fafc;
+      --focus-ring: rgba(59, 130, 246, 0.4);
+    }
+
+    body.dark {
+      --bg-page: #0f172a;
+      --card-bg: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --border-light: #334155;
+      --accent: #60a5fa;
+      --accent-hover: #3b82f6;
+      --button-secondary-bg: #334155;
+      --button-secondary-border: #475569;
+      --button-secondary-text: #e2e8f0;
+      --placeholder: #64748b;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+      --status-bg: #0f172a;
+      --focus-ring: rgba(96, 165, 250, 0.5);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      transition: background 0.2s ease, color 0.2s ease;
+      padding: 1.5rem;
+      min-height: 100vh;
+    }
+
+    /* main container */
+    .notepad-container {
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 2rem 2rem 2rem 2rem;
+      transition: background 0.2s ease, box-shadow 0.2s;
+    }
+
+    /* header area */
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      margin-bottom: 1.75rem;
+      border-bottom: 2px solid var(--border-light);
+      padding-bottom: 0.75rem;
+    }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, var(--accent), #818cf8);
+      background-clip: text;
+      -webkit-background-clip: text;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .theme-toggle {
+      background: var(--button-secondary-bg);
+      border: 1px solid var(--button-secondary-border);
+      border-radius: 60px;
+      width: 42px;
+      height: 42px;
+      font-size: 1.35rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+      color: var(--text-secondary);
+    }
+    .theme-toggle:hover {
+      background: var(--border-light);
+      transform: scale(0.96);
+    }
+
+    /* input & textarea */
+    .title-field {
+      margin-bottom: 1.5rem;
+    }
+    #noteTitle {
+      width: 100%;
+      font-size: 1.5rem;
+      font-weight: 500;
+      padding: 0.75rem 0rem 0.5rem 0rem;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid var(--border-light);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+    #noteTitle:focus {
+      border-bottom-color: var(--accent);
+    }
+    #noteTitle::placeholder {
+      color: var(--placeholder);
+      font-weight: 400;
+      font-size: 1.3rem;
+    }
+
+    .content-area {
+      margin-bottom: 1.8rem;
+    }
+    textarea {
+      width: 100%;
+      min-height: 380px;
+      padding: 1rem;
+      font-family: 'Inter', 'Menlo', 'Fira Code', monospace;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      background: var(--card-bg);
+      border: 1px solid var(--border-light);
+      border-radius: 20px;
+      color: var(--text-primary);
+      resize: vertical;
+      outline: none;
+      transition: border 0.2s, box-shadow 0.2s;
+    }
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    /* button group */
+    .button-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .btn {
+      background: var(--button-secondary-bg);
+      border: 1px solid var(--button-secondary-border);
+      color: var(--button-secondary-text);
+      padding: 0.6rem 1.2rem;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+    .btn:hover:not(.btn-primary) {
+      background: var(--border-light);
+      transform: translateY(-1px);
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn-danger {
+      color: #e11d48;
+      border-color: #fecdd3;
+    }
+    body.dark .btn-danger {
+      color: #fb7185;
+      border-color: #881337;
+    }
+
+    /* stats & status row */
+    .stats-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-light);
+      margin-top: 0.25rem;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+    .stats-left {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .stat-badge {
+      background: var(--status-bg);
+      padding: 0.25rem 0.7rem;
+      border-radius: 40px;
+      display: flex;
+      gap: 5px;
+      align-items: baseline;
+    }
+    .stat-number {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.9rem;
+    }
+    .last-saved {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-message {
+      font-size: 0.75rem;
+      background: var(--status-bg);
+      padding: 0.2rem 0.8rem;
+      border-radius: 30px;
+      opacity: 0.9;
+    }
+    hr {
+      margin: 0.5rem 0;
+      border-color: var(--border-light);
+    }
+    footer {
+      text-align: center;
+      font-size: 0.7rem;
+      margin-top: 2rem;
+      color: var(--text-secondary);
+      opacity: 0.7;
+    }
+    @media (max-width: 650px) {
+      .notepad-container {
+        padding: 1.25rem;
+      }
+      h1 {
+        font-size: 1.4rem;
+      }
+      textarea {
+        min-height: 280px;
+      }
+      .button-group {
+        gap: 0.5rem;
+      }
+      .btn {
+        padding: 0.45rem 0.9rem;
+        font-size: 0.75rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="notepad-container" role="main">
+  <div class="header-row">
+    <h1>📓 Leon Pad</h1>
+    <button class="theme-toggle" id="themeToggleBtn" aria-label="Switch dark/light mode">🌙</button>
+  </div>
+
+  <div class="title-field">
+    <input type="text" id="noteTitle" placeholder="Untitled note ..." autocomplete="off">
+  </div>
+
+  <div class="content-area">
+    <textarea id="noteContent" placeholder="Write your thoughts, notes, or any professional memo here. Every change is saved automatically."></textarea>
+  </div>
+
+  <div class="button-group">
+    <button class="btn btn-primary" id="saveManualBtn">💾 Save now</button>
+    <button class="btn" id="copyNoteBtn">📋 Copy note</button>
+    <button class="btn" id="exportTxtBtn">📎 Export .txt</button>
+    <button class="btn btn-danger" id="clearAllBtn">🗑️ Clear all</button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stats-left">
+      <div class="stat-badge">
+        <span>📝 Words</span>
+        <span class="stat-number" id="wordCount">0</span>
+      </div>
+      <div class="stat-badge">
+        <span>✍️ Characters</span>
+        <span class="stat-number" id="charCount">0</span>
+      </div>
+      <div class="last-saved">
+        <span>⏱️ Last saved:</span>
+        <span id="lastSavedTime">—</span>
+      </div>
+    </div>
+    <div class="status-message" id="statusMsg">
+      ✨ auto‑save active
+    </div>
+  </div>
+  <footer>
+    personal · local storage · no tracking · private & offline
+  </footer>
+</div>
+
+<script>
+  (function() {
+    // ---------- DOM elements ----------
+    const titleInput = document.getElementById('noteTitle');
+    const contentTextarea = document.getElementById('noteContent');
+    const wordSpan = document.getElementById('wordCount');
+    const charSpan = document.getElementById('charCount');
+    const lastSavedSpan = document.getElementById('lastSavedTime');
+    const saveManualBtn = document.getElementById('saveManualBtn');
+    const copyBtn = document.getElementById('copyNoteBtn');
+    const exportBtn = document.getElementById('exportTxtBtn');
+    const clearBtn = document.getElementById('clearAllBtn');
+    const themeToggle = document.getElementById('themeToggleBtn');
+    const statusMsgSpan = document.getElementById('statusMsg');
+
+    // localStorage keys
+    const STORAGE_TITLE = 'statikpad_title';
+    const STORAGE_CONTENT = 'statikpad_content';
+    const STORAGE_LAST_SAVED = 'statikpad_last_saved';
+    const STORAGE_THEME = 'statikpad_theme';
+
+    // Helper: show temporary status message (2 seconds)
+    let statusTimeout = null;
+    function setStatusMessage(msg, isError = false) {
+      if (statusTimeout) clearTimeout(statusTimeout);
+      statusMsgSpan.textContent = msg;
+      statusMsgSpan.style.opacity = '1';
+      if (isError) {
+        statusMsgSpan.style.background = '#fee2e2';
+        statusMsgSpan.style.color = '#b91c1c';
+        setTimeout(() => {
+          if (statusMsgSpan.textContent === msg) {
+            statusMsgSpan.style.background = '';
+            statusMsgSpan.style.color = '';
+            statusMsgSpan.textContent = '✨ auto‑save active';
+          }
+        }, 1800);
+      } else {
+        statusMsgSpan.style.background = 'var(--status-bg)';
+        statusMsgSpan.style.color = 'var(--text-secondary)';
+        statusTimeout = setTimeout(() => {
+          if (statusMsgSpan.textContent === msg) {
+            statusMsgSpan.textContent = '✨ auto‑save active';
+          }
+        }, 2000);
+      }
+    }
+
+    // Update word & character count based on current textarea + title (combined but main content)
+    function updateStats() {
+      const content = contentTextarea.value;
+      const title = titleInput.value;
+      // we count only note body for word/char, but professional notepad may include title? Usually body.
+      // Let's count words in body (more relevant)
+      const trimmedContent = content.trim();
+      const words = trimmedContent.length === 0 ? 0 : trimmedContent.split(/\s+/).filter(w => w.length > 0).length;
+      const chars = content.length;
+      wordSpan.textContent = words;
+      charSpan.textContent = chars;
+    }
+
+    // Get formatted last saved string
+    function formatTimestamp(timestamp) {
+      if (!timestamp) return '—';
+      const date = new Date(timestamp);
+      if (isNaN(date.getTime())) return '—';
+      return date.toLocaleTimeString([], { hour: '2-digit', minute:'2-digit', second:'2-digit' }) + ' · ' + date.toLocaleDateString();
+    }
+
+    // Load last saved display from stored timestamp
+    function loadLastSavedDisplay() {
+      const storedLast = localStorage.getItem(STORAGE_LAST_SAVED);
+      if (storedLast) {
+        lastSavedSpan.textContent = formatTimestamp(storedLast);
+      } else {
+        lastSavedSpan.textContent = '—';
+      }
+    }
+
+    // Core save function: persist title & content + timestamp
+    function saveToLocalStorage(showFeedback = false) {
+      const currentTitle = titleInput.value;
+      const currentContent = contentTextarea.value;
+
+      localStorage.setItem(STORAGE_TITLE, currentTitle);
+      localStorage.setItem(STORAGE_CONTENT, currentContent);
+      const nowISO = new Date().toISOString();
+      localStorage.setItem(STORAGE_LAST_SAVED, nowISO);
+
+      // Update last saved UI
+      lastSavedSpan.textContent = formatTimestamp(nowISO);
+      updateStats();  // ensure fresh stats after save (already updated on input, but safe)
+      if (showFeedback) {
+        setStatusMessage('✓ All changes saved', false);
+      } else {
+        // subtle auto-save indicator (quiet but visible)
+        if (!statusMsgSpan.textContent.includes('auto‑save')) {
+          statusMsgSpan.textContent = '📎 auto‑saved just now';
+          setTimeout(() => {
+            if (statusMsgSpan.textContent === '📎 auto‑saved just now') {
+              statusMsgSpan.textContent = '✨ auto‑save active';
+            }
+          }, 1200);
+        } else {
+          // short blink effect for auto-save
+          const originalMsg = statusMsgSpan.textContent;
+          statusMsgSpan.textContent = '💾 auto-saved';
+          setTimeout(() => {
+            if (statusMsgSpan.textContent === '💾 auto-saved') statusMsgSpan.textContent = originalMsg;
+          }, 800);
+        }
+      }
+    }
+
+    // Load existing data from localStorage into fields
+    function loadFromStorage() {
+      const savedTitle = localStorage.getItem(STORAGE_TITLE);
+      const savedContent = localStorage.getItem(STORAGE_CONTENT);
+      if (savedTitle !== null) titleInput.value = savedTitle;
+      if (savedContent !== null) contentTextarea.value = savedContent;
+      loadLastSavedDisplay();
+      updateStats();
+    }
+
+    // Clear all notes and storage (with confirmation)
+    function clearAllNotes() {
+      const confirmClear = confirm('⚠️ Permanently delete all note content? This cannot be undone.');
+      if (!confirmClear) return;
+      titleInput.value = '';
+      contentTextarea.value = '';
+      localStorage.removeItem(STORAGE_TITLE);
+      localStorage.removeItem(STORAGE_CONTENT);
+      localStorage.removeItem(STORAGE_LAST_SAVED);
+      updateStats();
+      lastSavedSpan.textContent = '—';
+      setStatusMessage('🗑️ Notepad cleared', false);
+      // optional: save an empty timestamp? we simply removed. Just ensure clean state.
+      // Also set a neutral message
+    }
+
+    // Copy note to clipboard (title + content in smart format)
+    async function copyNoteToClipboard() {
+      const title = titleInput.value.trim() || 'Untitled';
+      const content = contentTextarea.value;
+      const copyText = `📌 ${title}\n${'─'.repeat(40)}\n${content || '— no content —'}`;
+      try {
+        await navigator.clipboard.writeText(copyText);
+        setStatusMessage('📋 Note copied to clipboard', false);
+      } catch (err) {
+        console.warn('Clipboard error:', err);
+        setStatusMessage('❌ Unable to copy', true);
+      }
+    }
+
+    // Export as .txt file
+    function exportAsTextFile() {
+      const titleRaw = titleInput.value.trim();
+      const fileName = titleRaw ? titleRaw.replace(/[\\/:*?"<>|]/g, '_').substring(0, 60) : 'my_note';
+      const finalFileName = `${fileName || 'statik_note'}.txt`;
+      const titleHeader = titleRaw ? `# ${titleRaw}\n\n` : '';
+      const contentBody = contentTextarea.value || '(empty note)';
+      const exportContent = `${titleHeader}${contentBody}\n\n— Exported from Leon Pad —`;
+      
+      const blob = new Blob([exportContent], { type: 'text/plain;charset=utf-8' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.href = url;
+      link.download = finalFileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      setStatusMessage(`📁 Exported as ${finalFileName}`, false);
+    }
+
+    // ----- AUTO-SAVE DEBOUNCE (professional feel) -----
+    let debounceTimer = null;
+    function debouncedAutoSave() {
+      updateStats();    // update counts immediately on each keystroke
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        saveToLocalStorage(false);   // auto-save without loud feedback
+      }, 650);
+    }
+
+    // manual save with explicit feedback
+    function manualSaveHandler() {
+      saveToLocalStorage(true);
+    }
+
+    // ----- THEME LOGIC (dark/light) -----
+    function setTheme(theme) {
+      if (theme === 'dark') {
+        document.body.classList.add('dark');
+        themeToggle.textContent = '☀️';
+      } else {
+        document.body.classList.remove('dark');
+        themeToggle.textContent = '🌙';
+      }
+      localStorage.setItem(STORAGE_THEME, theme);
+    }
+    function toggleTheme() {
+      const isDark = document.body.classList.contains('dark');
+      setTheme(isDark ? 'light' : 'dark');
+    }
+    function loadTheme() {
+      const savedTheme = localStorage.getItem(STORAGE_THEME);
+      if (savedTheme === 'dark') {
+        setTheme('dark');
+      } else if (savedTheme === 'light') {
+        setTheme('light');
+      } else {
+        // check system preference
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        setTheme(prefersDark ? 'dark' : 'light');
+      }
+    }
+
+    // Additional trigger: sync last saved when page loaded, but also if other tabs modify? We handle load.
+    // When content changes (input) -> update stats + debounced auto-save
+    function attachEventListeners() {
+      titleInput.addEventListener('input', () => {
+        updateStats();
+        debouncedAutoSave();
+      });
+      contentTextarea.addEventListener('input', () => {
+        updateStats();
+        debouncedAutoSave();
+      });
+      saveManualBtn.addEventListener('click', manualSaveHandler);
+      copyBtn.addEventListener('click', copyNoteToClipboard);
+      exportBtn.addEventListener('click', exportAsTextFile);
+      clearBtn.addEventListener('click', clearAllNotes);
+      themeToggle.addEventListener('click', toggleTheme);
+      
+      // optional: before unload, ensure everything saved (if any pending debounce)
+      window.addEventListener('beforeunload', () => {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        // final sync
+        localStorage.setItem(STORAGE_TITLE, titleInput.value);
+        localStorage.setItem(STORAGE_CONTENT, contentTextarea.value);
+        localStorage.setItem(STORAGE_LAST_SAVED, new Date().toISOString());
+      });
+    }
+
+    // init: load stored data, update stats, restore theme, set last saved status
+    function init() {
+      loadTheme();
+      loadFromStorage();   // loads title, content, and last saved timestamp display
+      attachEventListeners();
+      // ensure word/char counts are correct after loading
+      updateStats();
+      // if there is no last saved timestamp but existing data, set one now (migration)
+      if ((titleInput.value || contentTextarea.value) && !localStorage.getItem(STORAGE_LAST_SAVED)) {
+        saveToLocalStorage(false);
+      } else if (!localStorage.getItem(STORAGE_LAST_SAVED)) {
+        // no content, nothing to worry; but set neutral timestamp not needed
+        lastSavedSpan.textContent = '—';
+      }
+      // apply small polish: when page loads, show ready message
+      setStatusMessage('📌 Ready · auto-save enabled', false);
+      setTimeout(() => {
+        if (statusMsgSpan.textContent === '📌 Ready · auto-save enabled') {
+          statusMsgSpan.textContent = '✨ auto‑save active';
+        }
+      }, 1800);
+    }
+    
+    init();
+  })();
+</script>
+</body>
+</html>
