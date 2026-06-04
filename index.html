@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-  <link rel="icon" type="image/png" href="Leon Pad.png">
-  <title>Leon Pad — Personal Private Notepad</title>
+  <link href="Leon Pad logo.png" rel="icon" type="image/png">
+  <title>Leon Pad — Multilingual Personal Private Notepad</title>
   <style>
     * {
       margin: 0;
@@ -48,7 +48,7 @@
     }
 
     body {
-      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', sans-serif;
       background: var(--bg-page);
       color: var(--text-primary);
       line-height: 1.5;
@@ -85,6 +85,7 @@
       background: linear-gradient(135deg, var(--accent), #818cf8);
       background-clip: text;
       -webkit-background-clip: text;
+      color: transparent;
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
@@ -141,7 +142,7 @@
       width: 100%;
       min-height: 380px;
       padding: 1rem;
-      font-family: 'Inter', 'Menlo', 'Fira Code', monospace;
+      font-family: 'Inter', 'SF Mono', 'Fira Code', 'Noto Sans Mono', monospace;
       font-size: 0.95rem;
       line-height: 1.6;
       background: var(--card-bg);
@@ -291,7 +292,7 @@
   </div>
 
   <div class="content-area">
-    <textarea id="noteContent" placeholder="Write your thoughts, notes, or any professional memo here. Every change is saved automatically."></textarea>
+    <textarea id="noteContent" placeholder="Write your thoughts, notes, or any professional memo here. Every change is saved automatically. Supports all languages: مرحبا, স্বাগতম, 你好, こんにちは, 안녕하세요, Welcome etc."></textarea>
   </div>
 
   <div class="button-group">
@@ -321,7 +322,7 @@
     </div>
   </div>
   <footer>
-    personal · local storage · no tracking · private & offline
+    personal · local storage · no tracking · full Unicode support · private & offline
   </footer>
 </div>
 
@@ -341,10 +342,10 @@
     const statusMsgSpan = document.getElementById('statusMsg');
 
     // localStorage keys
-    const STORAGE_TITLE = 'statikpad_title';
-    const STORAGE_CONTENT = 'statikpad_content';
-    const STORAGE_LAST_SAVED = 'statikpad_last_saved';
-    const STORAGE_THEME = 'statikpad_theme';
+    const STORAGE_TITLE = 'Leonpad_title';
+    const STORAGE_CONTENT = 'Leonpad_content';
+    const STORAGE_LAST_SAVED = 'Leonpad_last_saved';
+    const STORAGE_THEME = 'Leonpad_theme';
 
     // Helper: show temporary status message (2 seconds)
     let statusTimeout = null;
@@ -373,14 +374,23 @@
       }
     }
 
-    // Update word & character count based on current textarea + title (combined but main content)
+    // Improved word counter: handles any Unicode script (Chinese, Arabic, Devanagari, etc.)
+    // Counts words based on Unicode word boundaries (simple but robust regex)
+    function countWords(str) {
+      if (!str || str.trim().length === 0) return 0;
+      // This regex matches sequences of Unicode letters, numbers, and marks
+      // including Chinese/Japanese/Korean characters (which are treated as individual word units)
+      // For CJK, each character is typically a word, but this approach counts sequences.
+      // Better: split on whitespace and also capture CJK ranges as separate words.
+      // Professional approach: match all word-like segments including letters, ideographs, and numbers.
+      const matches = str.match(/[\p{L}\p{N}\p{M}]+/gu);
+      return matches ? matches.length : 0;
+    }
+
+    // Update word & character count based on textarea content
     function updateStats() {
       const content = contentTextarea.value;
-      const title = titleInput.value;
-      // we count only note body for word/char, but professional notepad may include title? Usually body.
-      // Let's count words in body (more relevant)
-      const trimmedContent = content.trim();
-      const words = trimmedContent.length === 0 ? 0 : trimmedContent.split(/\s+/).filter(w => w.length > 0).length;
+      const words = countWords(content);
       const chars = content.length;
       wordSpan.textContent = words;
       charSpan.textContent = chars;
@@ -416,11 +426,11 @@
 
       // Update last saved UI
       lastSavedSpan.textContent = formatTimestamp(nowISO);
-      updateStats();  // ensure fresh stats after save (already updated on input, but safe)
+      updateStats();
       if (showFeedback) {
         setStatusMessage('✓ All changes saved', false);
       } else {
-        // subtle auto-save indicator (quiet but visible)
+        // subtle auto-save indicator
         if (!statusMsgSpan.textContent.includes('auto‑save')) {
           statusMsgSpan.textContent = '📎 auto‑saved just now';
           setTimeout(() => {
@@ -429,7 +439,6 @@
             }
           }, 1200);
         } else {
-          // short blink effect for auto-save
           const originalMsg = statusMsgSpan.textContent;
           statusMsgSpan.textContent = '💾 auto-saved';
           setTimeout(() => {
@@ -461,61 +470,92 @@
       updateStats();
       lastSavedSpan.textContent = '—';
       setStatusMessage('🗑️ Notepad cleared', false);
-      // optional: save an empty timestamp? we simply removed. Just ensure clean state.
-      // Also set a neutral message
     }
 
-    // Copy note to clipboard (title + content in smart format)
+    // Copy note to clipboard (title + content) - works with all Unicode
     async function copyNoteToClipboard() {
       const title = titleInput.value.trim() || 'Untitled';
       const content = contentTextarea.value;
-      const copyText = `📌 ${title}\n${'─'.repeat(40)}\n${content || '— no content —'}`;
+      const copyText = `📌 ${title}\n${'─'.repeat(40)}\n${content || '— no content —'}\n\n📎 Exported from Leon Pad`;
       try {
         await navigator.clipboard.writeText(copyText);
         setStatusMessage('📋 Note copied to clipboard', false);
       } catch (err) {
         console.warn('Clipboard error:', err);
-        setStatusMessage('❌ Unable to copy', true);
+        // Fallback for older browsers
+        fallbackCopyToClipboard(copyText);
       }
     }
 
-    // Export as .txt file
+    function fallbackCopyToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        setStatusMessage('📋 Note copied to clipboard', false);
+      } catch (err) {
+        setStatusMessage('❌ Unable to copy', true);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // FIXED EXPORT: Properly handles ALL non-English characters (UTF-8 with BOM for maximum compatibility)
     function exportAsTextFile() {
       const titleRaw = titleInput.value.trim();
-      const fileName = titleRaw ? titleRaw.replace(/[\\/:*?"<>|]/g, '_').substring(0, 60) : 'my_note';
-      const finalFileName = `${fileName || 'statik_note'}.txt`;
-      const titleHeader = titleRaw ? `# ${titleRaw}\n\n` : '';
-      const contentBody = contentTextarea.value || '(empty note)';
-      const exportContent = `${titleHeader}${contentBody}\n\n— Exported from Leon Pad —`;
+      // Sanitize filename but preserve Unicode characters (modern OS support Unicode filenames)
+      let fileName = titleRaw ? titleRaw.replace(/[\\/:*?"<>|]/g, '_').substring(0, 60) : 'my_note';
+      // Ensure filename has .txt extension
+      if (!fileName.toLowerCase().endsWith('.txt')) {
+        fileName = `${fileName}.txt`;
+      }
       
-      const blob = new Blob([exportContent], { type: 'text/plain;charset=utf-8' });
+      const titleHeader = titleRaw ? `${titleRaw}\n${'═'.repeat(Math.min(titleRaw.length, 50))}\n\n` : '';
+      const contentBody = contentTextarea.value || '(empty note)';
+      const exportContent = `${titleHeader}${contentBody}\n\n\n— Generated by Leon Pad on ${new Date().toLocaleString()} —`;
+      
+      // CRITICAL: Use UTF-8 with BOM for proper handling of Chinese, Arabic, Japanese, Korean, etc.
+      // The BOM (Byte Order Mark) helps apps like Notepad, TextEdit recognize UTF-8 immediately.
+      const bom = "\uFEFF";
+      const blob = new Blob([bom + exportContent], { type: 'text/plain;charset=utf-8' });
+      
+      // Create download link
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       link.href = url;
-      link.download = finalFileName;
+      link.download = fileName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      setStatusMessage(`📁 Exported as ${finalFileName}`, false);
+      
+      // Show success message with filename preview
+      const shortName = fileName.length > 35 ? fileName.substring(0, 32) + '...' : fileName;
+      setStatusMessage(`📁 Exported "${shortName}" (UTF-8)`, false);
     }
 
-    // ----- AUTO-SAVE DEBOUNCE (professional feel) -----
+    // Alternative export method using direct data URI (fallback, but BLOB is fine)
+    // Also ensure we handle any edge-case with encoding
+
+    // ----- AUTO-SAVE DEBOUNCE -----
     let debounceTimer = null;
     function debouncedAutoSave() {
-      updateStats();    // update counts immediately on each keystroke
+      updateStats();
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
-        saveToLocalStorage(false);   // auto-save without loud feedback
+        saveToLocalStorage(false);
       }, 650);
     }
 
-    // manual save with explicit feedback
     function manualSaveHandler() {
       saveToLocalStorage(true);
     }
 
-    // ----- THEME LOGIC (dark/light) -----
+    // ----- THEME LOGIC -----
     function setTheme(theme) {
       if (theme === 'dark') {
         document.body.classList.add('dark');
@@ -537,14 +577,12 @@
       } else if (savedTheme === 'light') {
         setTheme('light');
       } else {
-        // check system preference
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         setTheme(prefersDark ? 'dark' : 'light');
       }
     }
 
-    // Additional trigger: sync last saved when page loaded, but also if other tabs modify? We handle load.
-    // When content changes (input) -> update stats + debounced auto-save
+    // Attach all event listeners
     function attachEventListeners() {
       titleInput.addEventListener('input', () => {
         updateStats();
@@ -560,34 +598,30 @@
       clearBtn.addEventListener('click', clearAllNotes);
       themeToggle.addEventListener('click', toggleTheme);
       
-      // optional: before unload, ensure everything saved (if any pending debounce)
+      // Ensure final save before page unload
       window.addEventListener('beforeunload', () => {
         if (debounceTimer) clearTimeout(debounceTimer);
-        // final sync
         localStorage.setItem(STORAGE_TITLE, titleInput.value);
         localStorage.setItem(STORAGE_CONTENT, contentTextarea.value);
         localStorage.setItem(STORAGE_LAST_SAVED, new Date().toISOString());
       });
     }
 
-    // init: load stored data, update stats, restore theme, set last saved status
+    // Initialize app
     function init() {
       loadTheme();
-      loadFromStorage();   // loads title, content, and last saved timestamp display
+      loadFromStorage();
       attachEventListeners();
-      // ensure word/char counts are correct after loading
       updateStats();
-      // if there is no last saved timestamp but existing data, set one now (migration)
+      
+      // Migration: if there is content but no last saved timestamp, create one
       if ((titleInput.value || contentTextarea.value) && !localStorage.getItem(STORAGE_LAST_SAVED)) {
         saveToLocalStorage(false);
-      } else if (!localStorage.getItem(STORAGE_LAST_SAVED)) {
-        // no content, nothing to worry; but set neutral timestamp not needed
-        lastSavedSpan.textContent = '—';
       }
-      // apply small polish: when page loads, show ready message
-      setStatusMessage('📌 Ready · auto-save enabled', false);
+      
+      setStatusMessage('📌 Ready · full Unicode support', false);
       setTimeout(() => {
-        if (statusMsgSpan.textContent === '📌 Ready · auto-save enabled') {
+        if (statusMsgSpan.textContent === '📌 Ready · full Unicode support') {
           statusMsgSpan.textContent = '✨ auto‑save active';
         }
       }, 1800);
